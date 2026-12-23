@@ -1,91 +1,32 @@
-import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, CircleAlert, X } from 'lucide-react'
-import { Link, Route, Routes } from 'react-router-dom'
-import { TransactionForm } from './components/TransactionForm'
-import { Empty } from './components/UI'
-import { AppContext } from './context/AppContext'
-import { Layout } from './layouts/Layout'
-import { Budgets } from './pages/Budgets'
-import { Categories } from './pages/Categories'
-import { Dashboard } from './pages/Dashboard'
-import { Reports } from './pages/Reports'
-import { SettingsPage } from './pages/Settings'
-import { Transactions } from './pages/Transactions'
-import { loadData, saveData, storageKey } from './services/storage'
-import type { AppData, Transaction, TransactionType } from './types'
+import { lazy, Suspense } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
+import { AuthLayout } from './layouts/AuthLayout'
+import { AuthForm } from './pages/AuthForm'
+import { VerifyEmail } from './pages/VerifyEmail'
+
+const FinanceApp = lazy(() => import('./FinanceApp'))
+const destinations = ['/', '/giao-dich', '/thu-nhap', '/chi-tieu', '/danh-muc', '/ngan-sach', '/bao-cao', '/cai-dat', '/tai-khoan']
+const loading = <div className="auth-loading" role="status">Đang mở FinTrack…</div>
 
 export default function App() {
-  const [snapshot, setSnapshot] = useState(loadData)
-  const latest = useRef(snapshot)
-  const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null)
-  const [editor, setEditor] = useState<{ type?: TransactionType; transaction?: Transaction } | null>(null)
-  const { data, error: storageError } = snapshot
+  const { user, error, initializing, isEmailVerified } = useAuth()
+  const { pathname, state } = useLocation()
+  const path = pathname.replace(/\/+$/, '') || '/'
+  const mode = path === '/dang-ky' ? 'register' : path === '/quen-mat-khau' ? 'reset' : path === '/dang-nhap' ? 'login' : null
+  const verifying = path === '/xac-minh-email'
+  const from = destinations.includes(state?.from) ? state.from : '/'
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = data.settings.theme
-  }, [data.settings.theme])
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), toast.error ? 7500 : 3800)
-    return () => window.clearTimeout(timer)
-  }, [toast])
-
-  useEffect(() => {
-    function syncTabs(event: StorageEvent) {
-      if (event.key !== storageKey && event.key !== null) return
-      latest.current = loadData()
-      setSnapshot(latest.current)
-    }
-    window.addEventListener('storage', syncTabs)
-    return () => window.removeEventListener('storage', syncTabs)
-  }, [])
-
-  function notify(message: string, error = false) {
-    setToast({ message, error })
+  if (error) return <AuthLayout><h1>Chưa thể mở FinTrack</h1><p role="alert">{error}</p></AuthLayout>
+  if (initializing) return loading
+  if (!user) {
+    if (mode) return <AuthLayout><AuthForm mode={mode} key={mode} /></AuthLayout>
+    return <Navigate replace to="/dang-nhap" state={{ from: destinations.includes(path) ? path : '/' }} />
   }
-
-  function commit(update: (current: AppData) => AppData, message: string, replace = false) {
-    if (latest.current.error && !replace) {
-      notify('Hãy nhập bản sao lưu hoặc đặt lại dữ liệu trong Cài đặt để tiếp tục.', true)
-      return false
-    }
-    let next: AppData
-    try {
-      next = update(latest.current.data)
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Không thể cập nhật dữ liệu.', true)
-      return false
-    }
-    try {
-      saveData(next)
-    } catch {
-      notify('Không thể ghi vào LocalStorage. Hãy kiểm tra quyền lưu trữ hoặc dung lượng trình duyệt.', true)
-      return false
-    }
-    latest.current = { data: next, error: '' }
-    setSnapshot(latest.current)
-    notify(message)
-    return true
+  if (!isEmailVerified) {
+    if (verifying) return <AuthLayout><VerifyEmail key={user.uid} /></AuthLayout>
+    return <Navigate replace to="/xac-minh-email" state={{ from: destinations.includes(path) ? path : from }} />
   }
-
-  return <AppContext.Provider value={{ data, storageError, commit, notify, openTransaction: (type, transaction) => setEditor({ type, transaction }) }}>
-    <Layout><Routes>
-      <Route index element={<Dashboard />} />
-      <Route path="giao-dich" element={<Transactions key="all" />} />
-      <Route path="thu-nhap" element={<Transactions key="income" type="income" />} />
-      <Route path="chi-tieu" element={<Transactions key="expense" type="expense" />} />
-      <Route path="danh-muc" element={<Categories />} />
-      <Route path="ngan-sach" element={<Budgets />} />
-      <Route path="bao-cao" element={<Reports />} />
-      <Route path="cai-dat" element={<SettingsPage />} />
-      <Route path="*" element={<Empty title="Không tìm thấy trang" action={<Link className="button primary" to="/">Về tổng quan</Link>} />} />
-    </Routes></Layout>
-    {editor && <TransactionForm {...editor} onClose={() => setEditor(null)} />}
-    {toast && <div className={'toast ' + (toast.error ? 'toast-error' : '')} role={toast.error ? 'alert' : 'status'} popover="manual"
-      ref={(element) => { if (element && !element.matches(':popover-open')) element.showPopover?.() }}>
-      {toast.error ? <CircleAlert size={20} /> : <CheckCircle2 size={20} />}<span>{toast.message}</span>
-      <button className="icon-button" aria-label="Đóng thông báo" onClick={() => setToast(null)}><X size={17} /></button>
-    </div>}
-  </AppContext.Provider>
+  if (mode || verifying) return <Navigate replace to={from} />
+  return <Suspense fallback={loading}><FinanceApp key={user.uid} uid={user.uid} /></Suspense>
 }

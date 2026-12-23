@@ -22,7 +22,7 @@
   --shadow: 0 2px 8px #152f2407;
   color-scheme: light;
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"], .auth-shell[data-theme="dark"] {
   background: #101b18;
   color: #e7f1ed;
   --bg: #101b18;

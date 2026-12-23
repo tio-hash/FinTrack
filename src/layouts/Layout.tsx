@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartNoAxesCombined, CircleHelp, LayoutDashboard, Menu, Moon, Plus, Settings, Sun, Tags, Wallet, X } from 'lucide-react'
+import { UserRound } from 'lucide-react'
+import { AccountMenu } from '../components/AccountMenu'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 
@@ -13,6 +15,7 @@ const navigation = [
   { to: '/ngan-sach', label: 'Ngân sách', icon: Wallet },
   { to: '/bao-cao', label: 'Báo cáo', icon: ChartNoAxesCombined },
   { to: '/cai-dat', label: 'Cài đặt', icon: Settings },
+  { to: '/tai-khoan', label: 'Tài khoản', icon: UserRound },
 ]
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
@@ -49,7 +52,8 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="workspace">
       <header className="topbar"><div className="topbar-title"><button className="icon-button menu-toggle" aria-label="Mở menu" onClick={() => setMenu(true)}><Menu size={22} /></button><span>{title}</span></div>
         <div className="topbar-actions"><button className="icon-button theme-toggle" aria-label={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => commit((current) => ({ ...current, settings: { theme: dark ? 'light' : 'dark' } }), 'Đã đổi giao diện.')} title={dark ? 'Giao diện sáng' : 'Giao diện tối'}>{dark ? <Sun size={19} /> : <Moon size={19} />}</button>
-          <button className="button primary quick-add" onClick={() => openTransaction()}><Plus size={19} /><span>Thêm giao dịch</span></button></div>
+          <button className="button primary quick-add" aria-label="Thêm giao dịch" onClick={() => openTransaction()}><Plus size={19} /><span>Thêm giao dịch</span></button>
+          <AccountMenu /></div>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">{storageError && <p className="storage-warning" role="alert">{storageError}</p>}{children}</main>
     </div>

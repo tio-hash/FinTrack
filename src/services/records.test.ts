@@ -55,10 +55,10 @@ describe('Quản lý dữ liệu', () => {
     const setItem = vi.fn().mockImplementation(() => { throw new Error('Quota exceeded') })
     vi.stubGlobal('localStorage', { getItem: () => '{broken', setItem })
     try {
-      expect(loadData().error).toContain('Không thể đọc')
+      expect(loadData('A').error).toContain('Không thể đọc')
       expect(setItem).not.toHaveBeenCalled()
-      expect(() => saveData(emptyData())).toThrow('Quota exceeded')
-      expect(setItem).toHaveBeenCalledWith(storageKey, expect.any(String))
+      expect(() => saveData('A', emptyData())).toThrow('Quota exceeded')
+      expect(setItem).toHaveBeenCalledWith(storageKey('A'), expect.any(String))
     } finally {
       vi.unstubAllGlobals()
     }

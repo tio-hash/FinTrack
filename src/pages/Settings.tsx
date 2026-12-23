@@ -44,13 +44,13 @@ export function SettingsPage() {
   }
 
   return <>
-    <PageIntro title="Cài đặt" description="Tùy chỉnh giao diện và quản lý dữ liệu trên thiết bị này." />
+    <PageIntro title="Cài đặt" description="Các thao tác chỉ áp dụng cho dữ liệu của tài khoản hiện tại trên trình duyệt này." />
     <div className="settings-stack">
       <section className="panel settings-panel"><div className="panel-heading"><div><h2>Giao diện</h2><p>Chọn chế độ hiển thị.</p></div></div>
         <div className="theme-options"><button className="button secondary" aria-pressed={!dark} onClick={() => commit((current) => ({ ...current, settings: { theme: 'light' } }), 'Đã bật giao diện sáng.')}><Sun size={18} /> Sáng</button>
           <button className="button secondary" aria-pressed={dark} onClick={() => commit((current) => ({ ...current, settings: { theme: 'dark' } }), 'Đã bật giao diện tối.')}><Moon size={18} /> Tối</button></div>
       </section>
-      <section className="panel settings-panel"><div className="panel-heading"><div><h2>Sao lưu và khôi phục</h2><p>Di chuyển dữ liệu giữa các trình duyệt bằng tệp JSON.</p></div></div>
+      <section className="panel settings-panel"><div className="panel-heading"><div><h2>Sao lưu và khôi phục</h2><p>Để chuyển từ V1.0, hãy nhập tệp JSON của bạn đã xuất từ phiên bản cũ. Trên thiết bị dùng chung, kiểm tra kỹ tài khoản và chủ sở hữu tệp.</p></div></div>
         <div className="setting-row"><div className="transaction-name"><span className="empty-icon"><Database size={19} /></span><div><strong>Xuất dữ liệu</strong><small>Tải giao dịch, danh mục, ngân sách và cài đặt.</small></div></div>
           <button className="button secondary" disabled={Boolean(storageError)} onClick={exportBackup}><Download size={17} /> Xuất JSON</button></div>
         <div className="setting-row"><div className="transaction-name"><span className="empty-icon"><Upload size={19} /></span><div><strong>Nhập bản sao lưu</strong><small>Kiểm tra tệp và xác nhận trước khi thay thế dữ liệu.</small></div></div>

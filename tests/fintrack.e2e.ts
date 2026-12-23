@@ -2,6 +2,14 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { localDate } from '../src/utils/finance'
+import { createVerified, loginAs } from './accounts'
+
+test.beforeEach(async ({ page }) => {
+  const account = await createVerified()
+  await page.goto('/dang-nhap')
+  await loginAs(page, account)
+  await expect(page.getByRole('heading', { name: 'Tổng quan tài chính' })).toBeVisible()
+})
 
 async function addTransaction(page: Page, type: 'Thu nhập' | 'Chi tiêu', title: string, category: string, amount: string) {
   await page.getByRole('banner').getByRole('button', { name: 'Thêm giao dịch' }).click()
@@ -18,7 +26,7 @@ async function addTransaction(page: Page, type: 'Thu nhập' | 'Chi tiêu', titl
 test('giao dịch, bộ lọc, phép tính, biểu đồ, ngân sách và tải lại', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text() + ' @ ' + message.location().url) })
+  page.on('console', (message) => { if (message.type() === 'error') errors.push('Lỗi console tại ' + new URL(message.location().url || page.url()).pathname) })
   await page.goto('/')
   await expect(page.getByText('Chưa có dòng tiền')).toBeVisible()
   await addTransaction(page, 'Thu nhập', 'Lương thử nghiệm', 'Lương', '1000000')
